@@ -856,7 +856,7 @@
           <div class="timer-card"><div class="timer-num" id="t-days">0</div><div class="timer-label">полных дней</div></div>
           <div class="timer-card"><div class="timer-num" id="t-hours">0</div><div class="timer-label">часов</div></div>
           <div class="timer-card"><div class="timer-num" id="t-minutes">0</div><div class="timer-label">минут</div></div>
-          <div class="timer-card wide"><div class="timer-num" id="t-seconds">0</div><div class="timer-label">секунд вместе (по омскому времени)</div></div>
+          <div class="timer-card wide"><div class="timer-num" id="t-seconds">0</div><div class="timer-label">секунд вместе</div></div>
         </div>
       </section>
 
@@ -1033,21 +1033,33 @@
       return list;
     }
 
+    function loadModalMedia(modal) {
+      modal.querySelectorAll('img[data-src]').forEach(img => {
+        img.src = img.dataset.src;
+        img.removeAttribute('data-src');
+      });
+      modal.querySelectorAll('video[data-src]').forEach(vid => {
+        vid.src = vid.dataset.src;
+        vid.preload = 'metadata';
+        vid.removeAttribute('data-src');
+      });
+    }
+
     // =====================================================
-    // МУЗЫКА И ПЛАВНЫЙ CROSSFADE (4 ТРЕКА)
+    // МУЗЫКА: 5 ТРЕКОВ С ПООЧЕРЁДНОЙ ПРЕДЗАГРУЗКОЙ И CROSSFADE
     // =====================================================
-   const tracks = {
-      1: { audio: new Audio('track1.mp3'), start: 0, loaded: false },
-      2: { audio: new Audio('track2.mp3'), start: 13, loaded: false },
-      3: { audio: new Audio('track3.mp3'), start: 0, loaded: false },
-      4: { audio: new Audio('track4.mp3'), start: 0, loaded: false },
-      5: { audio: new Audio('track5.mp3'), start: 7, loaded: false }
+    const tracks = {
+      1: { audio: new Audio(), src: 'track1.mp3', start: 0, loaded: false, nextQueued: false },
+      2: { audio: new Audio(), src: 'track2.mp3', start: 13, loaded: false, nextQueued: false },
+      3: { audio: new Audio(), src: 'track3.mp3', start: 0, loaded: false, nextQueued: false },
+      4: { audio: new Audio(), src: 'track4.mp3', start: 0, loaded: false, nextQueued: false },
+      5: { audio: new Audio(), src: 'track5.mp3', start: 7, loaded: false, nextQueued: false }
     };
 
-    Object.entries(tracks).forEach(([id, t]) => {
+    Object.values(tracks).forEach(t => {
       t.audio.loop = true;
       t.audio.volume = 0;
-      t.audio.preload = id === '1' ? 'auto' : 'none';
+      t.audio.preload = 'none';
     });
 
     function preloadTrack(id) {
@@ -1055,10 +1067,23 @@
       if (!t || t.loaded) return;
       t.loaded = true;
       t.audio.preload = 'auto';
+      t.audio.src = t.src;
       t.audio.load();
     }
 
-    // Сразу подгружаем только первый трек, чтобы он не делил скорость с остальными
+    function preloadNextAfterReady(track, nextId) {
+      if (track.nextQueued || nextId > 5 || !tracks[nextId] || tracks[nextId].loaded) return;
+      track.nextQueued = true;
+      if (track.audio.readyState >= 4) {
+        preloadTrack(nextId);
+        return;
+      }
+      const trigger = () => preloadTrack(nextId);
+      track.audio.addEventListener('canplaythrough', trigger, { once: true });
+      track.audio.addEventListener('playing', () => setTimeout(trigger, 3000), { once: true });
+    }
+
+    // При открытии сайта грузится строго только первый трек
     preloadTrack(1);
 
     let currentTrackId = null;
@@ -1102,10 +1127,9 @@
         a.addEventListener('loadedmetadata', () => {
           if (currentTrackId && tracks[currentTrackId] === track && !isMuted && !pausedByVideo) {
             applyStart();
-            a.play().catch(() => {});
+            if (a.paused) a.play().catch(() => {});
           }
         }, { once: true });
-        // Вызываем сразу в момент клика, чтобы мобильный браузер разрешил воспроизведение
         a.play().catch(() => {});
       }
     }
@@ -1117,11 +1141,11 @@
       else if (slideNum >= 8 && slideNum <= 9) neededId = 4;
       else if (slideNum === 10) neededId = 5;
 
-      // Заранее подгружаем текущий и следующий трек
       preloadTrack(neededId);
-      if (neededId < 5) preloadTrack(neededId + 1);
+      preloadNextAfterReady(tracks[neededId], neededId + 1);
 
       if (neededId === currentTrackId) return;
+      const isFirstStart = currentTrackId === null;
       if (currentTrackId && tracks[currentTrackId]) {
         fadeAudio(tracks[currentTrackId].audio, 0, 800);
       }
@@ -1131,7 +1155,8 @@
         if (next.audio.paused) {
           startTrackAt(next);
         }
-        fadeAudio(next.audio, 0.55, 1000);
+        if (isFirstStart) next.audio.volume = 0.55;
+        else fadeAudio(next.audio, 0.55, 1000);
       }
     }
 
@@ -1140,11 +1165,12 @@
       isMuted = !isMuted;
       soundToggle.textContent = isMuted ? '🔇 Звук выкл' : '🔊 Звук вкл';
       if (currentTrackId) {
-        const a = tracks[currentTrackId].audio;
-        if (isMuted) fadeAudio(a, 0, 300);
+        const t = tracks[currentTrackId];
+        if (isMuted) fadeAudio(t.audio, 0, 300);
         else if (!pausedByVideo) {
-          a.play().catch(() => {});
-          fadeAudio(a, 0.55, 400);
+          if (t.audio.paused && t.audio.currentTime < t.start - 0.5) startTrackAt(t);
+          else t.audio.play().catch(() => {});
+          fadeAudio(t.audio, 0.55, 400);
         }
       }
     });
@@ -1174,7 +1200,6 @@
     function goToSlide(num) {
       if (num < 1 || num > totalSlides) return;
 
-      // Останавливаем эффекты уходящих слайдов
       if (currentSlide === 6) stopSlide6();
       if (currentSlide === 7) stopSlideshow();
       if (currentSlide === 9) stopLetterWriting();
@@ -1191,7 +1216,6 @@
 
       slideCounter.textContent = `${num} / ${totalSlides}`;
 
-      // На слайдах 1, 6, 7, 8, 9, 10 свои кнопки переходов (или чистый экран)
       const hideFooter = [1, 6, 7, 8, 9, 10].includes(num);
       navFooter.classList.toggle('hidden', hideFooter);
       topBar.classList.toggle('minimal', num === 7 || num === 10);
@@ -1200,6 +1224,8 @@
       playTrackForSlide(num);
 
       if (num === 2) animateTotalMessages();
+      if (num === 4) loadModalMedia(chatModal);
+      if (num === 5) loadModalMedia(trendsModal);
       if (num === 6) startSlide6();
       if (num === 7) startSlideshow();
       if (num === 9) initSlide9();
@@ -1268,7 +1294,7 @@
     });
 
     // =====================================================
-    // СЛАЙД 3: ЖИВОЙ ТАЙМЕР ПО ОМСКОМУ ВРЕМЕНИ (UTC+6)
+    // СЛАЙД 3: ЖИВОЙ ТАЙМЕР (UTC+6)
     // =====================================================
     const startTs = new Date(CONFIG.startDateOmsk).getTime();
     function updateTimer() {
@@ -1304,7 +1330,7 @@
     setInterval(updateTimer, 1000);
 
     // =====================================================
-    // СЛАЙД 4: ЧАТ ИЗ chat.js
+    // СЛАЙД 4: ЧАТ ИЗ chat.js (ОТЛОЖЕННАЯ ЗАГРУЗКА ФОТО)
     // =====================================================
     const chatBody = document.getElementById('chat-body');
     (window.CHAT_MESSAGES || []).forEach(m => {
@@ -1318,7 +1344,9 @@
       const el = document.createElement('div');
       el.className = `msg ${m.sender}`;
       let html = `<div class="msg-author">${m.sender === 'mishko' ? 'Мишко' : 'Инко'}</div>`;
-      if (m.img) html += `<img class="msg-img" src="${m.img}" onerror="this.style.display='none'" alt="" />`;
+      if (m.img) {
+        html += `<img class="msg-img" data-src="${m.img}" onerror="this.style.display='none'" alt="" />`;
+      }
       if (m.reply) html += `<div class="msg-reply">${m.reply}</div>`;
       html += `<div>${m.text.replace(/\n/g, '<br>')}</div>`;
       if (m.quote) html += `<div class="msg-quote">${m.quote.replace(/\n/g, '<br>')}</div>`;
@@ -1334,7 +1362,10 @@
     chatBody.appendChild(chatContinue);
 
     const chatModal = document.getElementById('chat-modal');
-    document.getElementById('open-chat-btn').addEventListener('click', () => chatModal.classList.add('open'));
+    document.getElementById('open-chat-btn').addEventListener('click', () => {
+      loadModalMedia(chatModal);
+      chatModal.classList.add('open');
+    });
     document.getElementById('close-chat-btn').addEventListener('click', () => chatModal.classList.remove('open'));
     document.getElementById('chat-continue-btn').addEventListener('click', () => {
       chatModal.classList.remove('open');
@@ -1342,7 +1373,7 @@
     });
 
     // =====================================================
-    // СЛАЙД 5: ГАЛЕРЕЯ ТРЕНДОВ
+    // СЛАЙД 5: ГАЛЕРЕЯ ТРЕНДОВ (ОТЛОЖЕННАЯ ЗАГРУЗКА МЕДИА)
     // =====================================================
     const trendsData = [
       { type: 'video', label: 'Тренд #1', src: 'trend1.mp4' },
@@ -1364,7 +1395,16 @@
       const card = document.createElement('div');
       card.className = 'trend-card';
       if (item.type === 'video') {
-        card.innerHTML = `<div class="trend-label">🎥 ${item.label}</div><video class="trend-video" src="${item.src}" controls playsinline preload="metadata"></video>`;
+        card.innerHTML = `
+          <div class="trend-label">🎥 ${item.label}</div>
+          <video
+            class="trend-video"
+            data-src="${item.src}"
+            controls
+            playsinline
+            preload="none"
+          ></video>
+        `;
         const vid = card.querySelector('video');
         vid.addEventListener('play', () => {
           pausedByVideo = true;
@@ -1380,10 +1420,13 @@
         vid.addEventListener('pause', resumeMusic);
         vid.addEventListener('ended', resumeMusic);
       } else {
-        const imgsHtml = item.imgs.map(src => `<img class="collage-img" src="${src}" alt="" />`).join('');
+        const imgsHtml = item.imgs.map(src =>
+          `<img class="collage-img" data-src="${src}" alt="" />`
+        ).join('');
         card.innerHTML = `<div class="trend-label">🖼️ ${item.label}</div><div class="collage-grid">${imgsHtml}</div>`;
         card.querySelectorAll('.collage-img').forEach(img => {
           img.addEventListener('click', () => {
+            if (!img.src) return;
             lightboxImg.src = img.src;
             lightbox.classList.add('open');
           });
@@ -1399,7 +1442,10 @@
 
     lightbox.addEventListener('click', () => lightbox.classList.remove('open'));
     const trendsModal = document.getElementById('trends-modal');
-    document.getElementById('open-trends-btn').addEventListener('click', () => trendsModal.classList.add('open'));
+    document.getElementById('open-trends-btn').addEventListener('click', () => {
+      loadModalMedia(trendsModal);
+      trendsModal.classList.add('open');
+    });
     document.getElementById('close-trends-btn').addEventListener('click', () => {
       trendsModal.classList.remove('open');
       trendsBody.querySelectorAll('video').forEach(v => v.pause());
@@ -1411,7 +1457,7 @@
     });
 
     // =====================================================
-    // СЛАЙД 6: СЧЁТЧИК 0 -> 219 ЗА 5 СЕК + ЧЁРНЫЙ ФОН С МЕДИА
+    // СЛАЙД 6: СЧЁТЧИК 0 -> 219 ЗА 5 СЕК + ЧЁРНЫЙ ФОН С ФОТО
     // =====================================================
     const s6BgStage = document.getElementById('s6-bg-stage');
     const s6Counter = document.getElementById('s6-counter');
@@ -1424,26 +1470,15 @@
 
     function showNextS6Bg() {
       if (s6Idx >= s6Queue.length) {
-        s6Queue = shuffle(buildMediaList());
+        s6Queue = shuffle(buildPhotosOnly());
         s6Idx = 0;
       }
-      const item = s6Queue[s6Idx++];
+      const src = s6Queue[s6Idx++];
+      const img = document.createElement('img');
+      img.className = 's6-bg-media';
+      img.src = src;
       s6BgStage.innerHTML = '';
-      if (item.type === 'img') {
-        const img = document.createElement('img');
-        img.className = 's6-bg-media';
-        img.src = item.src;
-        s6BgStage.appendChild(img);
-      } else {
-        const vid = document.createElement('video');
-        vid.className = 's6-bg-media';
-        vid.src = item.src;
-        vid.muted = true;
-        vid.autoplay = true;
-        vid.playsInline = true;
-        vid.play().catch(() => {});
-        s6BgStage.appendChild(vid);
-      }
+      s6BgStage.appendChild(img);
     }
 
     function startSlide6() {
@@ -1454,7 +1489,7 @@
       s6BgStage.classList.add('visible');
       appFrame.classList.add('dark-mode');
 
-      s6Queue = shuffle(buildMediaList());
+      s6Queue = shuffle(buildPhotosOnly());
       s6Idx = 0;
       showNextS6Bg();
       s6BgTimer = setInterval(showNextS6Bg, 550);
@@ -1485,14 +1520,6 @@
       s6BgStage.classList.remove('visible');
     }
 
-    s6LaunchBtn.addEventListener('click', () => {
-      s6Loader.classList.add('open');
-      setTimeout(() => {
-        s6Loader.classList.remove('open');
-        goToSlide(7);
-      }, 2200);
-    });
-
     // =====================================================
     // СЛАЙД 7: БЫСТРОЕ СЛАЙД-ШОУ ВРАЗНОБОЙ БЕЗ ПОВТОРЕНИЙ
     // =====================================================
@@ -1502,6 +1529,26 @@
     let ssIdx = 0;
     let ssTimer = null;
     let ssPaused = false;
+
+    function preloadUpcomingSlides(fromIdx, count = 6) {
+      for (let k = 0; k < count; k++) {
+        const nextItem = ssQueue[fromIdx + k];
+        if (nextItem && nextItem.type === 'img') {
+          const pre = new Image();
+          pre.src = nextItem.src;
+        }
+      }
+    }
+
+    s6LaunchBtn.addEventListener('click', () => {
+      ssQueue = shuffle(buildMediaList());
+      preloadUpcomingSlides(0, 6);
+      s6Loader.classList.add('open');
+      setTimeout(() => {
+        s6Loader.classList.remove('open');
+        goToSlide(7);
+      }, 2200);
+    });
 
     function playNextSlide7() {
       clearTimeout(ssTimer);
@@ -1566,17 +1613,11 @@
       }
 
       // Предзагрузка 6 следующих картинок вперёд
-      for (let k = 0; k < 6; k++) {
-        const nextItem = ssQueue[ssIdx + k];
-        if (nextItem && nextItem.type === 'img') {
-          const pre = new Image();
-          pre.src = nextItem.src;
-        }
-      }
+      preloadUpcomingSlides(ssIdx, 6);
     }
 
     function startSlideshow() {
-      ssQueue = shuffle(buildMediaList());
+      if (!ssQueue.length) ssQueue = shuffle(buildMediaList());
       ssIdx = 0;
       ssPaused = false;
       playNextSlide7();
@@ -1585,7 +1626,14 @@
     function stopSlideshow() {
       clearTimeout(ssTimer);
       ssTimer = null;
+      const vid = slideshowStage.querySelector('video');
+      if (vid) {
+        vid.pause();
+        vid.removeAttribute('src');
+        vid.load();
+      }
       slideshowStage.innerHTML = '';
+      ssQueue = [];
     }
 
     slideshowStage.addEventListener('click', () => {

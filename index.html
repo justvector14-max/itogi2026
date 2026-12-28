@@ -856,7 +856,7 @@
           <div class="timer-card"><div class="timer-num" id="t-days">0</div><div class="timer-label">полных дней</div></div>
           <div class="timer-card"><div class="timer-num" id="t-hours">0</div><div class="timer-label">часов</div></div>
           <div class="timer-card"><div class="timer-num" id="t-minutes">0</div><div class="timer-label">минут</div></div>
-          <div class="timer-card wide"><div class="timer-num" id="t-seconds">0</div><div class="timer-label">секунд вместе</div></div>
+          <div class="timer-card wide"><div class="timer-num" id="t-seconds">0</div><div class="timer-label">секунд вместе (по омскому времени)</div></div>
         </div>
       </section>
 
@@ -983,12 +983,12 @@
       wordStats: [
         { word: '«блять»', count: 5784 },
         { word: '«бля»', count: 4428 },
+        { word: '«кот»', count: 3647 },
         { word: '«пиздец»', count: 3600 },
         { word: '«нахуй»', count: 2639 },
         { word: '«сука»', count: 2578 },
         { word: '«люблю»', count: 1291 },
         { word: '«пупс»', count: 326 },
-        { word: '«кот»', count: 301 },
         { word: '«крол»', count: 95 }
       ],
       startDateOmsk: '2026-04-18T00:31:00+06:00',
@@ -1456,6 +1456,7 @@
     let ssPaused = false;
 
     function playNextSlide7() {
+      clearTimeout(ssTimer);
       if (ssPaused) return;
       if (ssIdx >= ssQueue.length) {
         slideshowStatus.textContent = 'Все 219 моментов просмотрены 🖤';
@@ -1464,15 +1465,26 @@
       const item = ssQueue[ssIdx];
       slideshowStatus.textContent = `${ssIdx + 1} / ${ssQueue.length} • тап — пауза`;
       ssIdx++;
+      const myIdx = ssIdx;
 
-      slideshowStage.innerHTML = '';
       if (item.type === 'img') {
         const img = document.createElement('img');
         img.className = 'slideshow-media';
+        img.onload = () => {
+          if (ssPaused || currentSlide !== 7 || ssIdx !== myIdx) return;
+          clearTimeout(ssTimer);
+          slideshowStage.innerHTML = '';
+          slideshowStage.appendChild(img);
+          ssTimer = setTimeout(playNextSlide7, 600);
+        };
+        img.onerror = () => {
+          if (ssPaused || currentSlide !== 7 || ssIdx !== myIdx) return;
+          clearTimeout(ssTimer);
+          ssTimer = setTimeout(playNextSlide7, 150);
+        };
         img.src = item.src;
-        img.onerror = () => { if (!ssPaused) ssTimer = setTimeout(playNextSlide7, 150); };
-        slideshowStage.appendChild(img);
-        ssTimer = setTimeout(playNextSlide7, 600);
+        // Страховка: если фото не загрузилось за 4 сек, идём дальше
+        ssTimer = setTimeout(playNextSlide7, 4000);
       } else {
         const vid = document.createElement('video');
         vid.className = 'slideshow-media';
@@ -1480,21 +1492,38 @@
         vid.muted = true;
         vid.autoplay = true;
         vid.playsInline = true;
-        vid.onerror = () => { if (!ssPaused) ssTimer = setTimeout(playNextSlide7, 150); };
-        vid.onended = () => {
+        vid.preload = 'auto';
+        let started = false;
+        vid.onplaying = () => {
+          if (started || ssPaused || currentSlide !== 7 || ssIdx !== myIdx) return;
+          started = true;
           clearTimeout(ssTimer);
-          if (!ssPaused) playNextSlide7();
+          ssTimer = setTimeout(playNextSlide7, 2000);
         };
+        vid.onerror = () => {
+          if (ssPaused || currentSlide !== 7 || ssIdx !== myIdx) return;
+          clearTimeout(ssTimer);
+          ssTimer = setTimeout(playNextSlide7, 150);
+        };
+        vid.onended = () => {
+          if (ssPaused || currentSlide !== 7 || ssIdx !== myIdx) return;
+          clearTimeout(ssTimer);
+          playNextSlide7();
+        };
+        slideshowStage.innerHTML = '';
         slideshowStage.appendChild(vid);
         vid.play().catch(() => {});
-        // Видео идёт максимум 2.6 сек, чтобы держать бодрый ритм
-        ssTimer = setTimeout(playNextSlide7, 2000);
+        // Страховка: если видео не стартануло за 5 сек, пропускаем
+        ssTimer = setTimeout(playNextSlide7, 5000);
       }
 
-      // Предзагрузка следующей картинки
-      if (ssIdx < ssQueue.length && ssQueue[ssIdx].type === 'img') {
-        const pre = new Image();
-        pre.src = ssQueue[ssIdx].src;
+      // Предзагрузка 6 следующих картинок вперёд
+      for (let k = 0; k < 6; k++) {
+        const nextItem = ssQueue[ssIdx + k];
+        if (nextItem && nextItem.type === 'img') {
+          const pre = new Image();
+          pre.src = nextItem.src;
+        }
       }
     }
 

@@ -1037,19 +1037,39 @@
     // МУЗЫКА И ПЛАВНЫЙ CROSSFADE (4 ТРЕКА)
     // =====================================================
    const tracks = {
-      1: { audio: new Audio('track1.mp3'), start: 0 },
-      2: { audio: new Audio('track2.mp3'), start: 13 },
-      3: { audio: new Audio('track3.mp3'), start: 0 },
-      4: { audio: new Audio('track4.mp3'), start: 0 },
-      5: { audio: new Audio('track5.mp3'), start: 5 }
+      1: { audio: new Audio('track1.mp3'), start: 0, loaded: false },
+      2: { audio: new Audio('track2.mp3'), start: 13, loaded: false },
+      3: { audio: new Audio('track3.mp3'), start: 0, loaded: false },
+      4: { audio: new Audio('track4.mp3'), start: 0, loaded: false },
+      5: { audio: new Audio('track5.mp3'), start: 7, loaded: false }
     };
-    Object.values(tracks).forEach(t => { t.audio.loop = true; t.audio.volume = 0; });
+
+    Object.entries(tracks).forEach(([id, t]) => {
+      t.audio.loop = true;
+      t.audio.volume = 0;
+      t.audio.preload = id === '1' ? 'auto' : 'none';
+    });
+
+    function preloadTrack(id) {
+      const t = tracks[id];
+      if (!t || t.loaded) return;
+      t.loaded = true;
+      t.audio.preload = 'auto';
+      t.audio.load();
+    }
+
+    // Сразу подгружаем только первый трек, чтобы он не делил скорость с остальными
+    preloadTrack(1);
 
     let currentTrackId = null;
     let isMuted = false;
     let pausedByVideo = false;
+    const fadeTimers = new WeakMap();
 
     function fadeAudio(audio, targetVol, duration = 900) {
+      const prevTimer = fadeTimers.get(audio);
+      if (prevTimer) clearInterval(prevTimer);
+
       const steps = 25;
       const stepTime = duration / steps;
       const startVol = audio.volume;
@@ -1060,9 +1080,34 @@
         audio.volume = Math.max(0, Math.min(1, startVol + delta * step));
         if (step >= steps) {
           clearInterval(timer);
+          fadeTimers.delete(audio);
           if (targetVol === 0) audio.pause();
         }
       }, stepTime);
+      fadeTimers.set(audio, timer);
+    }
+
+    function startTrackAt(track) {
+      const a = track.audio;
+      const applyStart = () => {
+        if (track.start > 0 && a.currentTime < track.start - 0.5) {
+          try { a.currentTime = track.start; } catch (e) {}
+        }
+      };
+
+      if (a.readyState >= 1) {
+        applyStart();
+        a.play().catch(() => {});
+      } else {
+        a.addEventListener('loadedmetadata', () => {
+          if (currentTrackId && tracks[currentTrackId] === track && !isMuted && !pausedByVideo) {
+            applyStart();
+            a.play().catch(() => {});
+          }
+        }, { once: true });
+        // Вызываем сразу в момент клика, чтобы мобильный браузер разрешил воспроизведение
+        a.play().catch(() => {});
+      }
     }
 
     function playTrackForSlide(slideNum) {
@@ -1072,6 +1117,10 @@
       else if (slideNum >= 8 && slideNum <= 9) neededId = 4;
       else if (slideNum === 10) neededId = 5;
 
+      // Заранее подгружаем текущий и следующий трек
+      preloadTrack(neededId);
+      if (neededId < 5) preloadTrack(neededId + 1);
+
       if (neededId === currentTrackId) return;
       if (currentTrackId && tracks[currentTrackId]) {
         fadeAudio(tracks[currentTrackId].audio, 0, 800);
@@ -1080,8 +1129,7 @@
       const next = tracks[neededId];
       if (!isMuted && !pausedByVideo) {
         if (next.audio.paused) {
-          next.audio.currentTime = next.start;
-          next.audio.play().catch(() => {});
+          startTrackAt(next);
         }
         fadeAudio(next.audio, 0.55, 1000);
       }

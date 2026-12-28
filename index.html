@@ -1,0 +1,1679 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Наши итоги 2026 🍒</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg-dark: #16060a;
+      --bg-cherry: #2a0a12;
+      --cherry-accent: #8c233c;
+      --cherry-bright: #b83252;
+      --cream: #fdf3f0;
+      --cream-muted: #e6c8ce;
+      --card-bg: rgba(77, 19, 34, 0.45);
+      --card-border: rgba(253, 243, 240, 0.14);
+      --mishko-bubble: #591728;
+      --inko-bubble: #36101a;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: #080204;
+      color: var(--cream);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      height: 100dvh;
+      width: 100vw;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .app-frame {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      max-width: 440px;
+      max-height: 900px;
+      background: radial-gradient(circle at 20% 15%, #3d0f1b 0%, var(--bg-cherry) 45%, var(--bg-dark) 100%);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.8);
+      transition: background 1.2s ease;
+    }
+
+    .app-frame.dark-mode {
+      background: #000000;
+    }
+
+    @media (min-width: 500px) {
+      .app-frame {
+        height: 94dvh;
+        border-radius: 28px;
+        border: 1px solid rgba(253, 243, 240, 0.1);
+      }
+    }
+
+    .ambient-blob {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(70px);
+      opacity: 0.35;
+      pointer-events: none;
+      z-index: 0;
+      transition: opacity 1s ease;
+      animation: floatBlob 12s ease-in-out infinite alternate;
+    }
+    .app-frame.dark-mode .ambient-blob { opacity: 0; }
+    .blob-1 { width: 260px; height: 260px; background: #7a1c34; top: -60px; right: -60px; }
+    .blob-2 { width: 240px; height: 240px; background: #591224; bottom: -50px; left: -60px; animation-delay: -5s; }
+
+    @keyframes floatBlob {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(18px, 24px) scale(1.08); }
+    }
+
+    /* Верхняя панель прогресса */
+    .top-bar {
+      position: relative;
+      z-index: 20;
+      padding: 14px 14px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: opacity 0.6s ease;
+    }
+    .top-bar.minimal .progress-row,
+    .top-bar.minimal #slide-counter {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .progress-row { display: flex; gap: 4px; transition: opacity 0.5s; }
+    .progress-seg {
+      flex: 1;
+      height: 3.5px;
+      background: rgba(253, 243, 240, 0.2);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--cream);
+      border-radius: 99px;
+      transition: width 0.4s ease;
+    }
+    .progress-seg.done .progress-fill,
+    .progress-seg.active .progress-fill { width: 100%; }
+
+    .top-controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      color: var(--cream-muted);
+    }
+
+    .sound-btn {
+      background: rgba(253, 243, 240, 0.12);
+      border: 1px solid var(--card-border);
+      color: var(--cream);
+      padding: 5px 11px;
+      border-radius: 99px;
+      font-size: 12px;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+    }
+
+    /* Слайды */
+    .slides-wrapper {
+      position: relative;
+      flex: 1;
+      z-index: 5;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      padding: 16px 22px 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      opacity: 0;
+      transform: translateY(16px) scale(0.98);
+      pointer-events: none;
+      transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+
+    .slide.active {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+
+    h1 { font-size: 25px; line-height: 1.3; font-weight: 700; margin-bottom: 14px; }
+    h2 { font-size: 21px; line-height: 1.35; font-weight: 700; margin-bottom: 14px; }
+    .subtitle { font-size: 15px; line-height: 1.5; color: var(--cream-muted); margin-bottom: 22px; }
+
+    /* Кнопки */
+    .btn {
+      background: linear-gradient(135deg, var(--cherry-accent), var(--cherry-bright));
+      color: var(--cream);
+      border: none;
+      padding: 14px 28px;
+      border-radius: 16px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 10px 24px rgba(140, 35, 60, 0.4);
+      transition: transform 0.18s ease, opacity 0.4s ease;
+    }
+    .btn:active { transform: scale(0.96); }
+
+    .btn-ghost {
+      background: rgba(253, 243, 240, 0.09);
+      border: 1px solid var(--card-border);
+      color: var(--cream);
+      padding: 11px 20px;
+      border-radius: 14px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+    }
+
+    .nav-footer {
+      position: relative;
+      z-index: 20;
+      padding: 0 20px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .nav-footer.hidden { display: none; }
+
+    /* Слайд 2: Статистика */
+    .slide[data-slide="2"] {
+      justify-content: flex-start;
+      overflow-y: auto;
+    }
+    .big-stat-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 22px;
+      padding: 18px 18px;
+      width: 100%;
+      margin-bottom: 16px;
+      backdrop-filter: blur(10px);
+    }
+    .big-number { font-size: 42px; font-weight: 800; letter-spacing: -1px; margin: 4px 0; }
+    .stats-list {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      margin-top: 6px;
+      max-height: 0;
+      opacity: 0;
+      overflow: hidden;
+      transition: max-height 0.8s ease, opacity 0.6s ease;
+    }
+    .stats-list.open { max-height: 950px; opacity: 1; }
+    .stat-item {
+      background: rgba(42, 10, 18, 0.65);
+      border: 1px solid var(--card-border);
+      border-radius: 13px;
+      padding: 9px 13px;
+      text-align: left;
+    }
+    .stat-row { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 5px; }
+    .stat-word { font-weight: 600; }
+    .stat-val { font-weight: 700; color: #f5a6b8; }
+    .stat-bar-bg { height: 6px; background: rgba(253, 243, 240, 0.12); border-radius: 99px; overflow: hidden; }
+    .stat-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--cherry-accent), #e06c88);
+      border-radius: 99px;
+      transition: width 1s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Слайд 3: Таймер */
+    .timer-grid { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+    .timer-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 18px;
+      padding: 14px 10px;
+      backdrop-filter: blur(8px);
+    }
+    .timer-card.wide {
+      grid-column: span 2;
+      background: rgba(140, 35, 60, 0.28);
+      border-color: rgba(245, 166, 184, 0.3);
+    }
+    .timer-num { font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .timer-card.wide .timer-num { font-size: 28px; color: #ffd4de; }
+    .timer-label { font-size: 12px; color: var(--cream-muted); margin-top: 3px; }
+
+    /* Модальные окна (Слайды 4 и 5) */
+    .modal-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 40;
+      background: #17060b;
+      display: flex;
+      flex-direction: column;
+      transform: translateY(100%);
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .modal-overlay.open { transform: translateY(0); }
+    .modal-header {
+      padding: 14px 18px;
+      background: rgba(42, 10, 18, 0.95);
+      border-bottom: 1px solid var(--card-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+    .modal-title { font-size: 16px; font-weight: 700; }
+    .close-btn {
+      background: rgba(253, 243, 240, 0.1);
+      border: none;
+      color: var(--cream);
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      font-size: 18px;
+      cursor: pointer;
+    }
+    .modal-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 14px 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* Чат */
+    .chat-divider {
+      align-self: center;
+      background: rgba(253, 243, 240, 0.1);
+      color: var(--cream-muted);
+      font-size: 12px;
+      padding: 4px 12px;
+      border-radius: 99px;
+      margin: 6px 0;
+    }
+    .msg {
+      max-width: 88%;
+      padding: 10px 13px;
+      border-radius: 16px;
+      font-size: 13.5px;
+      line-height: 1.45;
+      text-align: left;
+      border: 1px solid rgba(253, 243, 240, 0.08);
+    }
+    .msg.mishko { align-self: flex-end; background: var(--mishko-bubble); border-bottom-right-radius: 5px; }
+    .msg.inko { align-self: flex-start; background: var(--inko-bubble); border-bottom-left-radius: 5px; }
+    .msg-author { font-size: 12px; font-weight: 700; margin-bottom: 5px; color: #f5a6b8; }
+    .msg.inko .msg-author { color: #ffd9c0; }
+    .msg-img { width: 100%; max-height: 240px; object-fit: cover; border-radius: 10px; margin-bottom: 8px; display: block; }
+    .msg-reply {
+      border-left: 3px solid #e06c88;
+      background: rgba(0, 0, 0, 0.22);
+      padding: 5px 8px;
+      border-radius: 6px;
+      margin-bottom: 7px;
+      font-size: 12px;
+      color: var(--cream-muted);
+    }
+    .msg-quote {
+      border-left: 3px solid #f5a6b8;
+      background: rgba(253, 243, 240, 0.07);
+      padding: 7px 10px;
+      border-radius: 8px;
+      margin: 8px 0;
+      font-style: italic;
+      color: #ffe8ee;
+    }
+    .msg-time { font-size: 11px; color: rgba(253, 243, 240, 0.5); text-align: right; margin-top: 5px; }
+
+    /* Тренды */
+    .trend-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 18px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .trend-label { font-size: 13px; font-weight: 600; color: var(--cream-muted); text-align: left; }
+    .trend-video { width: 100%; border-radius: 12px; background: #000; max-height: 420px; }
+    .collage-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .collage-img {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      object-fit: cover;
+      border-radius: 10px;
+      cursor: pointer;
+      background: rgba(0, 0, 0, 0.3);
+    }
+    .modal-continue-wrap { padding: 16px 0 8px; display: flex; justify-content: center; }
+
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(10, 2, 5, 0.94);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox img { max-width: 100%; max-height: 90dvh; border-radius: 14px; }
+
+    /* =====================================================
+       СЛАЙД 6: СЧЁТЧИК 219 + ТЁМНЫЙ ФОН С МЕЛЬКАНИЕМ ФОТО
+       ===================================================== */
+    .slide[data-slide="6"] { padding: 0; overflow: hidden; }
+    .s6-bg-stage {
+      position: absolute;
+      inset: 0;
+      background: #000;
+      opacity: 0;
+      transition: opacity 2.5s ease;
+      overflow: hidden;
+      z-index: 0;
+    }
+    .s6-bg-stage.visible { opacity: 1; }
+    .s6-bg-media {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0.28;
+      filter: blur(1.5px) brightness(0.8);
+      animation: fadeBgItem 0.45s ease;
+    }
+    @keyframes fadeBgItem {
+      from { opacity: 0; transform: scale(1.06); }
+      to { opacity: 0.28; transform: scale(1); }
+    }
+    .s6-content {
+      position: relative;
+      z-index: 2;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 100%;
+    }
+    .s6-counter {
+      font-size: 74px;
+      font-weight: 800;
+      color: #fff;
+      text-shadow: 0 6px 28px rgba(184, 50, 82, 0.6);
+      margin: 12px 0 2px;
+      font-variant-numeric: tabular-nums;
+    }
+    .s6-sublabel {
+      font-size: 14px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: #ffd4de;
+      margin-bottom: 26px;
+      font-weight: 600;
+    }
+    .s6-loader {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      background: #000;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 28px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.5s ease;
+    }
+    .s6-loader.open { opacity: 1; pointer-events: auto; }
+    .loader-spinner {
+      width: 44px;
+      height: 44px;
+      border: 3px solid rgba(253, 243, 240, 0.15);
+      border-top-color: #e06c88;
+      border-radius: 50%;
+      animation: spin 0.9s linear infinite;
+      margin-bottom: 18px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* =====================================================
+       СЛАЙД 7: ДИНАМИЧНОЕ СЛАЙД-ШОУ БЕЗ ПОВТОРЕНИЙ
+       ===================================================== */
+    .slide[data-slide="7"] { padding: 0; background: #000; }
+    .slideshow-stage {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #000;
+      cursor: pointer;
+    }
+    .slideshow-media {
+      max-width: 100%;
+      max-height: 100%;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      animation: slidePop 0.35s ease;
+    }
+    @keyframes slidePop {
+      from { opacity: 0.15; transform: scale(1.03); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    .slideshow-hud {
+      position: absolute;
+      bottom: 22px;
+      left: 16px;
+      right: 16px;
+      z-index: 10;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+    }
+    .slideshow-pill {
+      background: rgba(0, 0, 0, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      padding: 7px 13px;
+      border-radius: 99px;
+      font-size: 13px;
+      color: var(--cream);
+      backdrop-filter: blur(6px);
+      pointer-events: auto;
+    }
+    .slideshow-hud .btn {
+      pointer-events: auto;
+      padding: 10px 20px;
+      font-size: 14px;
+    }
+
+    /* =====================================================
+       СЛАЙД 8: ТЕПЛЫЙ ФИНАЛЬНЫЙ ТЕКСТ
+       ===================================================== */
+    .s8-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 24px;
+      padding: 26px 22px;
+      backdrop-filter: blur(10px);
+      margin-bottom: 24px;
+    }
+    .s8-text {
+      font-size: 16.5px;
+      line-height: 1.65;
+      color: var(--cream);
+      margin-bottom: 16px;
+    }
+    .s8-text:last-child { margin-bottom: 0; font-weight: 600; color: #ffe3ea; }
+
+    /* =====================================================
+       СЛАЙД 9: НОВОГОДНЯЯ ОТКРЫТКА + ЛИСТОК В ЛИНЕЙКУ + КАРАНДАШ
+       ===================================================== */
+    .postcard-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+    }
+    .postcard {
+      position: relative;
+      width: 280px;
+      height: 195px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, #7d152a 0%, #4d0d1b 55%, #2b0710 100%);
+      border: 2px solid rgba(255, 224, 180, 0.55);
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.6), inset 0 0 28px rgba(255, 210, 160, 0.14);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      margin-bottom: 26px;
+      transform: translateY(-130vh) rotate(-14deg) scale(0.7);
+      opacity: 0;
+    }
+    .postcard.fly-in {
+      animation: postcardFly 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes postcardFly {
+      0% { transform: translateY(-110vh) rotate(-14deg) scale(0.7); opacity: 0; }
+      70% { transform: translateY(10px) rotate(3deg) scale(1.03); opacity: 1; }
+      100% { transform: translateY(0) rotate(-2deg) scale(1); opacity: 1; }
+    }
+    .postcard-corner-heart {
+      position: absolute;
+      top: -12px;
+      right: -12px;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: #c92a4b;
+      border: 2px solid #ffe8d6;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.4);
+      transform: rotate(10deg);
+    }
+    .postcard-snow {
+      position: absolute;
+      inset: 10px;
+      border: 1px dashed rgba(255, 232, 214, 0.35);
+      border-radius: 12px;
+      pointer-events: none;
+    }
+    .postcard-title {
+      font-family: 'Caveat', cursive;
+      font-size: 32px;
+      color: #fff2e6;
+      margin-bottom: 6px;
+    }
+    .postcard-sub {
+      font-size: 13px;
+      color: #f5cdd5;
+      letter-spacing: 0.5px;
+    }
+
+    /* Листок бумаги в линейку */
+    .paper-stage {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+      height: 100%;
+      justify-content: center;
+    }
+    .paper-stage.open {
+      display: flex;
+      animation: fadePaper 0.6s ease;
+    }
+    @keyframes fadePaper {
+      from { opacity: 0; transform: translateY(20px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .lined-paper {
+      position: relative;
+      width: 100%;
+      max-height: 68dvh;
+      overflow-y: auto;
+      background-color: #fcf7eb;
+      background-image:
+        linear-gradient(90deg, transparent 34px, rgba(214, 92, 114, 0.38) 34px, rgba(214, 92, 114, 0.38) 36px, transparent 36px),
+        repeating-linear-gradient(transparent, transparent 29px, rgba(135, 165, 200, 0.32) 29px, rgba(135, 165, 200, 0.32) 30px);
+      background-attachment: local;
+      border-radius: 12px;
+      padding: 20px 18px 26px 46px;
+      text-align: left;
+      color: #24191c;
+      font-family: 'Caveat', 'Segoe Script', cursive;
+      font-size: 22px;
+      line-height: 30px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+      white-space: pre-wrap;
+    }
+    .pencil-cursor {
+      display: inline-block;
+      font-family: sans-serif;
+      font-size: 22px;
+      line-height: 1;
+      margin-left: 2px;
+      transform-origin: bottom left;
+      animation: pencilWiggle 0.22s ease-in-out infinite alternate;
+    }
+    @keyframes pencilWiggle {
+      from { transform: rotate(-12deg) translateY(0px); }
+      to { transform: rotate(8deg) translateY(-3px); }
+    }
+
+    /* =====================================================
+       СЛАЙД 10: ИСКРА -> ВЫЛЕТ ФОТО -> СЕРДЦЕ ИЗ ФОТОГРАФИЙ
+       ===================================================== */
+    .slide[data-slide="10"] {
+      padding: 0;
+      background: #000;
+      overflow: hidden;
+    }
+    .s10-stage {
+      position: absolute;
+      inset: 0;
+      background: #000;
+      overflow: hidden;
+      perspective: 700px;
+    }
+    .s10-spark {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 0 18px 8px rgba(255, 215, 230, 0.9), 0 0 42px 18px rgba(210, 50, 95, 0.7);
+      transform: translate(-50%, -50%) scale(0);
+      opacity: 0;
+      pointer-events: none;
+    }
+    .s10-spark.pulse-1 { animation: sparkPulse1 0.9s ease-in-out forwards; }
+    .s10-spark.pulse-2 { animation: sparkPulse2 0.95s ease-in-out forwards; }
+    .s10-spark.pulse-3 { animation: sparkPulse3 1.15s ease-in forwards; }
+
+    @keyframes sparkPulse1 {
+      0% { transform: translate(-50%, -50%) scale(0); opacity: 0; }
+      50% { transform: translate(-50%, -50%) scale(0.9); opacity: 0.9; }
+      100% { transform: translate(-50%, -50%) scale(0); opacity: 0; }
+    }
+    @keyframes sparkPulse2 {
+      0% { transform: translate(-50%, -50%) scale(0); opacity: 0; }
+      50% { transform: translate(-50%, -50%) scale(1.9); opacity: 1; }
+      100% { transform: translate(-50%, -50%) scale(0); opacity: 0; }
+    }
+    @keyframes sparkPulse3 {
+      0% { transform: translate(-50%, -50%) scale(0); opacity: 0; }
+      65% { transform: translate(-50%, -50%) scale(3.4); opacity: 1; }
+      100% { transform: translate(-50%, -50%) scale(7); opacity: 0; }
+    }
+
+    .burst-photo {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 96px;
+      height: 96px;
+      object-fit: cover;
+      border-radius: 10px;
+      background: #2a0a12;
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.7);
+      opacity: 0;
+      pointer-events: none;
+      animation: flyAtScreen 1.45s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+    }
+    @keyframes flyAtScreen {
+      0% {
+        transform: translate(-50%, -50%) scale(0.08) rotate(var(--rot));
+        opacity: 0;
+      }
+      22% { opacity: 1; }
+      82% { opacity: 0.95; }
+      100% {
+        transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) scale(2.15) rotate(var(--rot2));
+        opacity: 0;
+      }
+    }
+
+    .heart-photo {
+      position: absolute;
+      width: 42px;
+      height: 42px;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1.5px solid rgba(255, 224, 232, 0.55);
+      background: #3d0f1b;
+      box-shadow: 0 4px 14px rgba(184, 50, 82, 0.45);
+      left: var(--hx);
+      top: var(--hy);
+      transform: translate(-120vw, -50%) rotate(-18deg) scale(0.7);
+      opacity: 0;
+      transition: transform 1.15s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.8s ease;
+    }
+    .heart-photo.landed {
+      transform: translate(-50%, -50%) rotate(var(--hrot)) scale(1);
+      opacity: 1;
+    }
+
+    .s10-final-text {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -44%);
+      z-index: 10;
+      width: 74%;
+      text-align: center;
+      opacity: 0;
+      transition: opacity 1.8s ease, transform 1.8s ease;
+      pointer-events: none;
+    }
+    .s10-final-text.visible {
+      opacity: 1;
+      transform: translate(-50%, -50%);
+    }
+    .s10-final-text h1 {
+      font-size: 23px;
+      line-height: 1.38;
+      color: #fff;
+      text-shadow: 0 0 18px rgba(0, 0, 0, 0.95), 0 0 28px rgba(184, 50, 82, 0.85);
+      margin-bottom: 0;
+    }
+
+    .s10-replay {
+      position: absolute;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 12;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 1s ease;
+    }
+    .s10-replay.visible { opacity: 1; pointer-events: auto; }
+  </style>
+</head>
+<body>
+
+  <div class="app-frame" id="app-frame">
+    <div class="ambient-blob blob-1"></div>
+    <div class="ambient-blob blob-2"></div>
+
+    <!-- Верхний прогресс (10 слайдов) -->
+    <div class="top-bar" id="top-bar">
+      <div class="progress-row" id="progress-row"></div>
+      <div class="top-controls">
+        <span id="slide-counter">1 / 10</span>
+        <button class="sound-btn" id="sound-toggle">🔊 Звук вкл</button>
+      </div>
+    </div>
+
+    <div class="slides-wrapper">
+
+      <!-- СЛАЙД 1 -->
+      <section class="slide active" data-slide="1">
+        <div style="font-size: 38px; margin-bottom: 14px;">🍒</div>
+        <h1>Привет, любимая, давай окунемся в воспоминания вместе</h1>
+        <p class="subtitle">Наши итоги 2026 года — от самого первого «Привет» до сегодняшнего дня</p>
+        <button class="btn" id="start-btn">Начать</button>
+      </section>
+
+      <!-- СЛАЙД 2 -->
+      <section class="slide" data-slide="2">
+        <div class="big-stat-card">
+          <div style="font-size: 13px; color: var(--cream-muted);">Всего сообщений в нашем чате</div>
+          <div class="big-number" id="total-messages-num">0</div>
+          <div style="font-size: 12px; color: var(--cream-muted);">и каждое из них — часть нашей истории</div>
+        </div>
+
+        <button class="btn" id="analyze-btn">Проанализировать</button>
+
+        <div class="stats-list" id="stats-list"></div>
+
+        <button class="btn-ghost" id="nu-btn" style="display:none; margin-top: 14px;">ну тут я не сомневался</button>
+
+        <div id="nu-reveal" class="big-stat-card" style="display:none; margin-top: 14px; margin-bottom: 10px; padding: 14px 16px; background: rgba(184, 50, 82, 0.25); border-color: rgba(245, 166, 184, 0.4);">
+          <div style="font-size: 13px; color: var(--cream-muted);">Абсолютный рекордсмен чата 🏆</div>
+          <div style="font-size: 18px; font-weight: 700; margin-top: 4px; color: #ffd4de;">
+            «ну» встречается <span style="font-size: 22px; color: #fff;">38 274</span> раз(а)
+          </div>
+        </div>
+      </section>
+
+      <!-- СЛАЙД 3 -->
+      <section class="slide" data-slide="3">
+        <h2>Мы с тобой познакомились<br>18 апреля 2026 года в 0:31</h2>
+        <p class="subtitle" style="margin-bottom: 12px;">И с этого момента прошло уже...</p>
+
+        <div class="timer-grid">
+          <div class="timer-card"><div class="timer-num" id="t-months">0</div><div class="timer-label">полных месяцев</div></div>
+          <div class="timer-card"><div class="timer-num" id="t-weeks">0</div><div class="timer-label">полных недель</div></div>
+          <div class="timer-card"><div class="timer-num" id="t-days">0</div><div class="timer-label">полных дней</div></div>
+          <div class="timer-card"><div class="timer-num" id="t-hours">0</div><div class="timer-label">часов</div></div>
+          <div class="timer-card"><div class="timer-num" id="t-minutes">0</div><div class="timer-label">минут</div></div>
+          <div class="timer-card wide"><div class="timer-num" id="t-seconds">0</div><div class="timer-label">секунд вместе</div></div>
+        </div>
+      </section>
+
+      <!-- СЛАЙД 4 -->
+      <section class="slide" data-slide="4">
+        <div style="font-size: 36px; margin-bottom: 14px;">💌</div>
+        <h2>У нас было много милых моментов, но некоторые мы закрепили</h2>
+        <p class="subtitle">Собрал здесь самые тёплые сообщения, которые хочется перечитывать снова и снова</p>
+        <button class="btn" id="open-chat-btn">Посмотреть</button>
+      </section>
+
+      <!-- СЛАЙД 5 -->
+      <section class="slide" data-slide="5">
+        <div style="font-size: 36px; margin-bottom: 14px;">🎬</div>
+        <h2>Но кроме текстов, у нас есть и тренды &lt;3</h2>
+        <p class="subtitle">Все наши видео и коллажи, которые мы делали друг для друга</p>
+        <button class="btn" id="open-trends-btn">Посмотреть</button>
+      </section>
+
+      <!-- СЛАЙД 6 -->
+      <section class="slide" data-slide="6">
+        <div class="s6-bg-stage" id="s6-bg-stage"></div>
+        <div class="s6-content">
+          <h2>Ну что-ж, давай посчитаем сколько же фотографий и видео у нас получилось вместе</h2>
+          <div class="s6-counter" id="s6-counter">0</div>
+          <div class="s6-sublabel">фотографий и видео</div>
+          <button class="btn" id="s6-launch-btn" style="opacity:0; pointer-events:none;">Запустить</button>
+        </div>
+        <div class="s6-loader" id="s6-loader">
+          <div class="loader-spinner"></div>
+          <h2 style="font-size: 19px; color: #ffd4de;">запускаю слайд-шоу самой красивой парочки &lt;3</h2>
+        </div>
+      </section>
+
+      <!-- СЛАЙД 7: СЛАЙД-ШОУ -->
+      <section class="slide" data-slide="7">
+        <div class="slideshow-stage" id="slideshow-stage"></div>
+        <div class="slideshow-hud">
+          <div class="slideshow-pill" id="slideshow-status">1 / 219 • тап — пауза</div>
+          <button class="btn" id="s7-next-btn">Дальше →</button>
+        </div>
+      </section>
+
+      <!-- СЛАЙД 8 -->
+      <section class="slide" data-slide="8">
+        <div class="s8-card">
+          <p class="s8-text">ну вот и пролетело время, многое случилось, ссорились, мирились, любим друг друга, стараемся помочь каждый друг другу</p>
+          <p class="s8-text">Иннюш, кролик мой, ты самое лучшее, что случалось в моей жизни, спасибо тебе огромное за всё, я это очень сильно ценю🖤</p>
+        </div>
+        <button class="btn" id="s8-next-btn">Дальше</button>
+      </section>
+
+      <!-- СЛАЙД 9: ОТКРЫТКА И ПИСЬМО КАРАНДАШОМ -->
+      <section class="slide" data-slide="9">
+        <div class="postcard-stage" id="postcard-stage">
+          <div class="postcard" id="postcard">
+            <div class="postcard-snow"></div>
+            <div class="postcard-corner-heart">❤️</div>
+            <div style="font-size: 28px; margin-bottom: 6px;">🎄✨❄️</div>
+            <div class="postcard-title">С Новым 2027!</div>
+            <div class="postcard-sub">Тебе письмо, любимая</div>
+          </div>
+          <button class="btn" id="open-postcard-btn">Открыть</button>
+        </div>
+
+        <div class="paper-stage" id="paper-stage">
+          <div class="lined-paper" id="lined-paper">
+            <span id="letter-typed"></span><span class="pencil-cursor" id="pencil-cursor">✏️</span>
+          </div>
+          <button class="btn" id="s9-next-btn" style="margin-top: 16px; opacity: 0; pointer-events: none;">Дальше</button>
+        </div>
+      </section>
+
+      <!-- СЛАЙД 10: ИСКРА + ВЫЛЕТ ФОТО + СЕРДЦЕ ИЗ ФОТО -->
+      <section class="slide" data-slide="10">
+        <div class="s10-stage" id="s10-stage">
+          <div class="s10-spark" id="s10-spark"></div>
+          <div class="s10-final-text" id="s10-final-text">
+            <h1>С наступающим, любимая🖤<br>С новым 2027!</h1>
+          </div>
+          <button class="btn-ghost s10-replay" id="s10-replay-btn">Посмотреть ещё раз ↻</button>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- Нижняя навигация -->
+    <div class="nav-footer hidden" id="nav-footer">
+      <button class="btn-ghost" id="prev-btn">← Назад</button>
+      <button class="btn-ghost" id="next-btn">Дальше →</button>
+    </div>
+
+    <!-- МОДАЛКА: ЧАТ (СЛАЙД 4) -->
+    <div class="modal-overlay" id="chat-modal">
+      <div class="modal-header">
+        <div class="modal-title">💌 Наши закреплённые</div>
+        <button class="close-btn" id="close-chat-btn">×</button>
+      </div>
+      <div class="modal-body" id="chat-body"></div>
+    </div>
+
+    <!-- МОДАЛКА: ТРЕНДЫ (СЛАЙД 5) -->
+    <div class="modal-overlay" id="trends-modal">
+      <div class="modal-header">
+        <div class="modal-title">🎬 Наши тренды &lt;3</div>
+        <button class="close-btn" id="close-trends-btn">×</button>
+      </div>
+      <div class="modal-body" id="trends-body"></div>
+    </div>
+  </div>
+
+  <!-- Лайтбокс -->
+  <div class="lightbox" id="lightbox"><img id="lightbox-img" src="" alt="Фото" /></div>
+
+  <!-- Подключаем переписки -->
+  <script src="chat.js"></script>
+
+  <script>
+    // =====================================================
+    // ГЛАВНЫЕ НАСТРОЙКИ
+    // =====================================================
+    const CONFIG = {
+      totalMessages: 357173,
+      wordStats: [
+        { word: '«блять»', count: 5784 },
+        { word: '«бля»', count: 4428 },
+        { word: '«пиздец»', count: 3600 },
+        { word: '«нахуй»', count: 2639 },
+        { word: '«сука»', count: 2578 },
+        { word: '«люблю»', count: 1291 },
+        { word: '«пупс»', count: 326 },
+        { word: '«кот»', count: 301 },
+        { word: '«крол»', count: 95 }
+      ],
+      startDateOmsk: '2026-04-18T00:31:00+06:00',
+      photoCount: 198, // photos/1.jpg ... photos/198.jpg
+      videoCount: 21,  // photos/v1.mp4 ... photos/v21.mp4
+      letterText:
+`Кисунь, спасибо тебе за этот год. Он был непростым и местами можно сказать ужасным, но вот он наконец заканчивается, и я хочу сказать тебе: «я беру тебя в 2027» ;)
+
+Люблю тебя безумно сильно. Я буду стараться ради тебя, ради нас двоих, чтобы у нас всё стало по-настоящему хорошо и спокойно. Я очень ценю всё, что ты делаешь для меня, каждую твою поддержку, каждое твоё тёплое слово и просто то, что ты рядом. Огромное тебе спасибо за то, что ты есть в моей жизни, за твой смех, за твои глаза и за все наши моменты, даже самые странные и смешные.
+
+Ты реально всё, что есть у меня, и больше такой ошибки и потери я никогда не совершу. Обещаю беречь тебя, слушать тебя и идти с тобой дальше через любые трудности. Обожаю тебя, моя самая любимая девочка, цемкую в лобек и в губке 🖤`
+    };
+
+    if (window.Telegram && window.Telegram.WebApp) {
+      const tg = window.Telegram.WebApp;
+      tg.ready();
+      tg.expand();
+      tg.setHeaderColor('#16060a');
+      tg.setBackgroundColor('#16060a');
+    }
+
+    // Перемешивание массива без повторений (Fisher-Yates)
+    function shuffle(arr) {
+      const copy = arr.slice();
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function buildMediaList() {
+      const list = [];
+      for (let i = 1; i <= CONFIG.photoCount; i++) list.push({ type: 'img', src: `photos/${i}.jpg` });
+      for (let i = 1; i <= CONFIG.videoCount; i++) list.push({ type: 'vid', src: `photos/v${i}.mp4` });
+      return list;
+    }
+
+    function buildPhotosOnly() {
+      const list = [];
+      for (let i = 1; i <= CONFIG.photoCount; i++) list.push(`photos/${i}.jpg`);
+      return list;
+    }
+
+    // =====================================================
+    // МУЗЫКА И ПЛАВНЫЙ CROSSFADE (4 ТРЕКА)
+    // =====================================================
+   const tracks = {
+      1: { audio: new Audio('track1.mp3'), start: 0 },
+      2: { audio: new Audio('track2.mp3'), start: 13 },
+      3: { audio: new Audio('track3.mp3'), start: 0 },
+      4: { audio: new Audio('track4.mp3'), start: 0 },
+      5: { audio: new Audio('track5.mp3'), start: 5 }
+    };
+    Object.values(tracks).forEach(t => { t.audio.loop = true; t.audio.volume = 0; });
+
+    let currentTrackId = null;
+    let isMuted = false;
+    let pausedByVideo = false;
+
+    function fadeAudio(audio, targetVol, duration = 900) {
+      const steps = 25;
+      const stepTime = duration / steps;
+      const startVol = audio.volume;
+      const delta = (targetVol - startVol) / steps;
+      let step = 0;
+      const timer = setInterval(() => {
+        step++;
+        audio.volume = Math.max(0, Math.min(1, startVol + delta * step));
+        if (step >= steps) {
+          clearInterval(timer);
+          if (targetVol === 0) audio.pause();
+        }
+      }, stepTime);
+    }
+
+    function playTrackForSlide(slideNum) {
+      let neededId = 1;
+      if (slideNum >= 4 && slideNum <= 5) neededId = 2;
+      else if (slideNum >= 6 && slideNum <= 7) neededId = 3;
+      else if (slideNum >= 8 && slideNum <= 9) neededId = 4;
+      else if (slideNum === 10) neededId = 5;
+
+      if (neededId === currentTrackId) return;
+      if (currentTrackId && tracks[currentTrackId]) {
+        fadeAudio(tracks[currentTrackId].audio, 0, 800);
+      }
+      currentTrackId = neededId;
+      const next = tracks[neededId];
+      if (!isMuted && !pausedByVideo) {
+        if (next.audio.paused) {
+          next.audio.currentTime = next.start;
+          next.audio.play().catch(() => {});
+        }
+        fadeAudio(next.audio, 0.55, 1000);
+      }
+    }
+
+    const soundToggle = document.getElementById('sound-toggle');
+    soundToggle.addEventListener('click', () => {
+      isMuted = !isMuted;
+      soundToggle.textContent = isMuted ? '🔇 Звук выкл' : '🔊 Звук вкл';
+      if (currentTrackId) {
+        const a = tracks[currentTrackId].audio;
+        if (isMuted) fadeAudio(a, 0, 300);
+        else if (!pausedByVideo) {
+          a.play().catch(() => {});
+          fadeAudio(a, 0.55, 400);
+        }
+      }
+    });
+
+    // =====================================================
+    // НАВИГАЦИЯ ПО 10 СЛАЙДАМ
+    // =====================================================
+    const appFrame = document.getElementById('app-frame');
+    const topBar = document.getElementById('top-bar');
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    const totalSlides = slides.length;
+    let currentSlide = 1;
+
+    const progressRow = document.getElementById('progress-row');
+    for (let i = 1; i <= totalSlides; i++) {
+      const seg = document.createElement('div');
+      seg.className = 'progress-seg' + (i === 1 ? ' active' : '');
+      seg.innerHTML = '<div class="progress-fill"></div>';
+      progressRow.appendChild(seg);
+    }
+
+    const navFooter = document.getElementById('nav-footer');
+    const slideCounter = document.getElementById('slide-counter');
+    const prevBtn = document.getElementById('prev-btn');
+    const nextBtn = document.getElementById('next-btn');
+
+    function goToSlide(num) {
+      if (num < 1 || num > totalSlides) return;
+
+      // Останавливаем эффекты уходящих слайдов
+      if (currentSlide === 6) stopSlide6();
+      if (currentSlide === 7) stopSlideshow();
+      if (currentSlide === 9) stopLetterWriting();
+      if (currentSlide === 10) resetSlide10();
+
+      currentSlide = num;
+      slides.forEach((s, idx) => s.classList.toggle('active', idx + 1 === num));
+
+      const segs = progressRow.querySelectorAll('.progress-seg');
+      segs.forEach((seg, idx) => {
+        seg.classList.toggle('done', idx + 1 < num);
+        seg.classList.toggle('active', idx + 1 === num);
+      });
+
+      slideCounter.textContent = `${num} / ${totalSlides}`;
+
+      // На слайдах 1, 6, 7, 8, 9, 10 свои кнопки переходов (или чистый экран)
+      const hideFooter = [1, 6, 7, 8, 9, 10].includes(num);
+      navFooter.classList.toggle('hidden', hideFooter);
+      topBar.classList.toggle('minimal', num === 7 || num === 10);
+      appFrame.classList.toggle('dark-mode', num === 7 || num === 10);
+
+      playTrackForSlide(num);
+
+      if (num === 2) animateTotalMessages();
+      if (num === 6) startSlide6();
+      if (num === 7) startSlideshow();
+      if (num === 9) initSlide9();
+      if (num === 10) startSlide10();
+    }
+
+    document.getElementById('start-btn').addEventListener('click', () => {
+      playTrackForSlide(1);
+      goToSlide(2);
+    });
+    prevBtn.addEventListener('click', () => goToSlide(currentSlide - 1));
+    nextBtn.addEventListener('click', () => goToSlide(currentSlide + 1));
+
+    // =====================================================
+    // СЛАЙД 2: СЧЁТЧИК + ТОП СЛОВ + ПАСХАЛКА «НУ»
+    // =====================================================
+    let countedOnce = false;
+    function animateTotalMessages() {
+      if (countedOnce) return;
+      countedOnce = true;
+      const el = document.getElementById('total-messages-num');
+      const target = CONFIG.totalMessages;
+      const duration = 1200;
+      const start = performance.now();
+      function tick(now) {
+        const p = Math.min(1, (now - start) / duration);
+        const eased = 1 - Math.pow(1 - p, 3);
+        el.textContent = Math.floor(target * eased).toLocaleString('ru-RU');
+        if (p < 1) requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    }
+
+    const statsList = document.getElementById('stats-list');
+    const maxCount = Math.max(...CONFIG.wordStats.map(w => w.count));
+    CONFIG.wordStats.forEach(item => {
+      const div = document.createElement('div');
+      div.className = 'stat-item';
+      div.innerHTML = `
+        <div class="stat-row">
+          <span class="stat-word">${item.word}</span>
+          <span class="stat-val">${item.count.toLocaleString('ru-RU')}</span>
+        </div>
+        <div class="stat-bar-bg">
+          <div class="stat-bar-fill" data-pct="${(item.count / maxCount) * 100}"></div>
+        </div>`;
+      statsList.appendChild(div);
+    });
+
+    const analyzeBtn = document.getElementById('analyze-btn');
+    const nuBtn = document.getElementById('nu-btn');
+    const nuReveal = document.getElementById('nu-reveal');
+    analyzeBtn.addEventListener('click', () => {
+      analyzeBtn.style.display = 'none';
+      statsList.classList.add('open');
+      setTimeout(() => {
+        statsList.querySelectorAll('.stat-bar-fill').forEach(bar => {
+          bar.style.width = bar.dataset.pct + '%';
+        });
+      }, 100);
+      setTimeout(() => { nuBtn.style.display = 'inline-block'; }, 700);
+    });
+    nuBtn.addEventListener('click', () => {
+      nuBtn.style.display = 'none';
+      nuReveal.style.display = 'block';
+    });
+
+    // =====================================================
+    // СЛАЙД 3: ЖИВОЙ ТАЙМЕР ПО ОМСКОМУ ВРЕМЕНИ (UTC+6)
+    // =====================================================
+    const startTs = new Date(CONFIG.startDateOmsk).getTime();
+    function updateTimer() {
+      const nowTs = Date.now();
+      const diffMs = Math.max(0, nowTs - startTs);
+      const totalSeconds = Math.floor(diffMs / 1000);
+      const totalMinutes = Math.floor(totalSeconds / 60);
+      const totalHours = Math.floor(totalMinutes / 60);
+      const totalDays = Math.floor(totalHours / 24);
+      const totalWeeks = Math.floor(totalDays / 7);
+
+      const omskOffsetMs = 6 * 3600 * 1000;
+      const startOmsk = new Date(startTs + omskOffsetMs);
+      const nowOmsk = new Date(nowTs + omskOffsetMs);
+      let months = (nowOmsk.getUTCFullYear() - startOmsk.getUTCFullYear()) * 12 +
+                   (nowOmsk.getUTCMonth() - startOmsk.getUTCMonth());
+      if (
+        nowOmsk.getUTCDate() < startOmsk.getUTCDate() ||
+        (nowOmsk.getUTCDate() === startOmsk.getUTCDate() &&
+         (nowOmsk.getUTCHours() < startOmsk.getUTCHours() ||
+          (nowOmsk.getUTCHours() === startOmsk.getUTCHours() && nowOmsk.getUTCMinutes() < startOmsk.getUTCMinutes())))
+      ) months--;
+      months = Math.max(0, months);
+
+      document.getElementById('t-months').textContent = months.toLocaleString('ru-RU');
+      document.getElementById('t-weeks').textContent = totalWeeks.toLocaleString('ru-RU');
+      document.getElementById('t-days').textContent = totalDays.toLocaleString('ru-RU');
+      document.getElementById('t-hours').textContent = totalHours.toLocaleString('ru-RU');
+      document.getElementById('t-minutes').textContent = totalMinutes.toLocaleString('ru-RU');
+      document.getElementById('t-seconds').textContent = totalSeconds.toLocaleString('ru-RU');
+    }
+    updateTimer();
+    setInterval(updateTimer, 1000);
+
+    // =====================================================
+    // СЛАЙД 4: ЧАТ ИЗ chat.js
+    // =====================================================
+    const chatBody = document.getElementById('chat-body');
+    (window.CHAT_MESSAGES || []).forEach(m => {
+      if (m.type === 'divider') {
+        const d = document.createElement('div');
+        d.className = 'chat-divider';
+        d.textContent = m.text;
+        chatBody.appendChild(d);
+        return;
+      }
+      const el = document.createElement('div');
+      el.className = `msg ${m.sender}`;
+      let html = `<div class="msg-author">${m.sender === 'mishko' ? 'Мишко' : 'Инко'}</div>`;
+      if (m.img) html += `<img class="msg-img" src="${m.img}" onerror="this.style.display='none'" alt="" />`;
+      if (m.reply) html += `<div class="msg-reply">${m.reply}</div>`;
+      html += `<div>${m.text.replace(/\n/g, '<br>')}</div>`;
+      if (m.quote) html += `<div class="msg-quote">${m.quote.replace(/\n/g, '<br>')}</div>`;
+      if (m.afterQuote) html += `<div>${m.afterQuote.replace(/\n/g, '<br>')}</div>`;
+      html += `<div class="msg-time">${m.time}</div>`;
+      el.innerHTML = html;
+      chatBody.appendChild(el);
+    });
+
+    const chatContinue = document.createElement('div');
+    chatContinue.className = 'modal-continue-wrap';
+    chatContinue.innerHTML = '<button class="btn" id="chat-continue-btn">Продолжить →</button>';
+    chatBody.appendChild(chatContinue);
+
+    const chatModal = document.getElementById('chat-modal');
+    document.getElementById('open-chat-btn').addEventListener('click', () => chatModal.classList.add('open'));
+    document.getElementById('close-chat-btn').addEventListener('click', () => chatModal.classList.remove('open'));
+    document.getElementById('chat-continue-btn').addEventListener('click', () => {
+      chatModal.classList.remove('open');
+      setTimeout(() => goToSlide(5), 320);
+    });
+
+    // =====================================================
+    // СЛАЙД 5: ГАЛЕРЕЯ ТРЕНДОВ
+    // =====================================================
+    const trendsData = [
+      { type: 'video', label: 'Тренд #1', src: 'trend1.mp4' },
+      { type: 'collage', label: 'Коллаж #1', imgs: ['trend2.jpg','trend2_1.jpg','trend2_2.jpg','trend2_3.jpg','trend2_4.jpg','trend2_5.jpg','trend2_6.jpg','trend2_7.jpg','trend2_8.jpg','trend2_9.jpg'] },
+      { type: 'video', label: 'Тренд #2', src: 'trend3.mp4' },
+      { type: 'collage', label: 'Коллаж #2', imgs: ['trend4.jpg','trend4_1.jpg','trend4_2.jpg'] },
+      { type: 'video', label: 'Тренд #3', src: 'trend5.mp4' },
+      { type: 'video', label: 'Тренд #4', src: 'trend6.mp4' },
+      { type: 'video', label: 'Тренд #5', src: 'trend7.mp4' },
+      { type: 'collage', label: 'Коллаж #3', imgs: ['trend7.jpg','trend7_1.jpg','trend7_2.jpg','trend7_3.jpg','trend7_4.jpg'] },
+      { type: 'video', label: 'Тренд #6', src: 'trend8.mp4' }
+    ];
+
+    const trendsBody = document.getElementById('trends-body');
+    const lightbox = document.getElementById('lightbox');
+    const lightboxImg = document.getElementById('lightbox-img');
+
+    trendsData.forEach(item => {
+      const card = document.createElement('div');
+      card.className = 'trend-card';
+      if (item.type === 'video') {
+        card.innerHTML = `<div class="trend-label">🎥 ${item.label}</div><video class="trend-video" src="${item.src}" controls playsinline preload="metadata"></video>`;
+        const vid = card.querySelector('video');
+        vid.addEventListener('play', () => {
+          pausedByVideo = true;
+          if (currentTrackId) fadeAudio(tracks[currentTrackId].audio, 0, 300);
+        });
+        const resumeMusic = () => {
+          pausedByVideo = false;
+          if (!isMuted && currentTrackId) {
+            tracks[currentTrackId].audio.play().catch(() => {});
+            fadeAudio(tracks[currentTrackId].audio, 0.55, 500);
+          }
+        };
+        vid.addEventListener('pause', resumeMusic);
+        vid.addEventListener('ended', resumeMusic);
+      } else {
+        const imgsHtml = item.imgs.map(src => `<img class="collage-img" src="${src}" alt="" />`).join('');
+        card.innerHTML = `<div class="trend-label">🖼️ ${item.label}</div><div class="collage-grid">${imgsHtml}</div>`;
+        card.querySelectorAll('.collage-img').forEach(img => {
+          img.addEventListener('click', () => {
+            lightboxImg.src = img.src;
+            lightbox.classList.add('open');
+          });
+        });
+      }
+      trendsBody.appendChild(card);
+    });
+
+    const trendsContinue = document.createElement('div');
+    trendsContinue.className = 'modal-continue-wrap';
+    trendsContinue.innerHTML = '<button class="btn" id="trends-continue-btn">Продолжить →</button>';
+    trendsBody.appendChild(trendsContinue);
+
+    lightbox.addEventListener('click', () => lightbox.classList.remove('open'));
+    const trendsModal = document.getElementById('trends-modal');
+    document.getElementById('open-trends-btn').addEventListener('click', () => trendsModal.classList.add('open'));
+    document.getElementById('close-trends-btn').addEventListener('click', () => {
+      trendsModal.classList.remove('open');
+      trendsBody.querySelectorAll('video').forEach(v => v.pause());
+    });
+    document.getElementById('trends-continue-btn').addEventListener('click', () => {
+      trendsModal.classList.remove('open');
+      trendsBody.querySelectorAll('video').forEach(v => v.pause());
+      setTimeout(() => goToSlide(6), 320);
+    });
+
+    // =====================================================
+    // СЛАЙД 6: СЧЁТЧИК 0 -> 219 ЗА 5 СЕК + ЧЁРНЫЙ ФОН С МЕДИА
+    // =====================================================
+    const s6BgStage = document.getElementById('s6-bg-stage');
+    const s6Counter = document.getElementById('s6-counter');
+    const s6LaunchBtn = document.getElementById('s6-launch-btn');
+    const s6Loader = document.getElementById('s6-loader');
+    let s6BgTimer = null;
+    let s6Raf = null;
+    let s6Queue = [];
+    let s6Idx = 0;
+
+    function showNextS6Bg() {
+      if (s6Idx >= s6Queue.length) {
+        s6Queue = shuffle(buildMediaList());
+        s6Idx = 0;
+      }
+      const item = s6Queue[s6Idx++];
+      s6BgStage.innerHTML = '';
+      if (item.type === 'img') {
+        const img = document.createElement('img');
+        img.className = 's6-bg-media';
+        img.src = item.src;
+        s6BgStage.appendChild(img);
+      } else {
+        const vid = document.createElement('video');
+        vid.className = 's6-bg-media';
+        vid.src = item.src;
+        vid.muted = true;
+        vid.autoplay = true;
+        vid.playsInline = true;
+        vid.play().catch(() => {});
+        s6BgStage.appendChild(vid);
+      }
+    }
+
+    function startSlide6() {
+      s6Loader.classList.remove('open');
+      s6LaunchBtn.style.opacity = '0';
+      s6LaunchBtn.style.pointerEvents = 'none';
+      s6Counter.textContent = '0';
+      s6BgStage.classList.add('visible');
+      appFrame.classList.add('dark-mode');
+
+      s6Queue = shuffle(buildMediaList());
+      s6Idx = 0;
+      showNextS6Bg();
+      s6BgTimer = setInterval(showNextS6Bg, 550);
+
+      const target = CONFIG.photoCount + CONFIG.videoCount; // 219
+      const duration = 5000;
+      const startTime = performance.now();
+
+      function tick(now) {
+        const p = Math.min(1, (now - startTime) / duration);
+        const eased = 1 - Math.pow(1 - p, 2.2);
+        s6Counter.textContent = Math.floor(target * eased);
+        if (p < 1) {
+          s6Raf = requestAnimationFrame(tick);
+        } else {
+          s6Counter.textContent = target;
+          s6LaunchBtn.style.opacity = '1';
+          s6LaunchBtn.style.pointerEvents = 'auto';
+        }
+      }
+      s6Raf = requestAnimationFrame(tick);
+    }
+
+    function stopSlide6() {
+      if (s6BgTimer) { clearInterval(s6BgTimer); s6BgTimer = null; }
+      if (s6Raf) { cancelAnimationFrame(s6Raf); s6Raf = null; }
+      s6BgStage.innerHTML = '';
+      s6BgStage.classList.remove('visible');
+    }
+
+    s6LaunchBtn.addEventListener('click', () => {
+      s6Loader.classList.add('open');
+      setTimeout(() => {
+        s6Loader.classList.remove('open');
+        goToSlide(7);
+      }, 2200);
+    });
+
+    // =====================================================
+    // СЛАЙД 7: БЫСТРОЕ СЛАЙД-ШОУ ВРАЗНОБОЙ БЕЗ ПОВТОРЕНИЙ
+    // =====================================================
+    const slideshowStage = document.getElementById('slideshow-stage');
+    const slideshowStatus = document.getElementById('slideshow-status');
+    let ssQueue = [];
+    let ssIdx = 0;
+    let ssTimer = null;
+    let ssPaused = false;
+
+    function playNextSlide7() {
+      if (ssPaused) return;
+      if (ssIdx >= ssQueue.length) {
+        slideshowStatus.textContent = 'Все 219 моментов просмотрены 🖤';
+        return;
+      }
+      const item = ssQueue[ssIdx];
+      slideshowStatus.textContent = `${ssIdx + 1} / ${ssQueue.length} • тап — пауза`;
+      ssIdx++;
+
+      slideshowStage.innerHTML = '';
+      if (item.type === 'img') {
+        const img = document.createElement('img');
+        img.className = 'slideshow-media';
+        img.src = item.src;
+        img.onerror = () => { if (!ssPaused) ssTimer = setTimeout(playNextSlide7, 150); };
+        slideshowStage.appendChild(img);
+        ssTimer = setTimeout(playNextSlide7, 600);
+      } else {
+        const vid = document.createElement('video');
+        vid.className = 'slideshow-media';
+        vid.src = item.src;
+        vid.muted = true;
+        vid.autoplay = true;
+        vid.playsInline = true;
+        vid.onerror = () => { if (!ssPaused) ssTimer = setTimeout(playNextSlide7, 150); };
+        vid.onended = () => {
+          clearTimeout(ssTimer);
+          if (!ssPaused) playNextSlide7();
+        };
+        slideshowStage.appendChild(vid);
+        vid.play().catch(() => {});
+        // Видео идёт максимум 2.6 сек, чтобы держать бодрый ритм
+        ssTimer = setTimeout(playNextSlide7, 2000);
+      }
+
+      // Предзагрузка следующей картинки
+      if (ssIdx < ssQueue.length && ssQueue[ssIdx].type === 'img') {
+        const pre = new Image();
+        pre.src = ssQueue[ssIdx].src;
+      }
+    }
+
+    function startSlideshow() {
+      ssQueue = shuffle(buildMediaList());
+      ssIdx = 0;
+      ssPaused = false;
+      playNextSlide7();
+    }
+
+    function stopSlideshow() {
+      clearTimeout(ssTimer);
+      ssTimer = null;
+      slideshowStage.innerHTML = '';
+    }
+
+    slideshowStage.addEventListener('click', () => {
+      ssPaused = !ssPaused;
+      const vid = slideshowStage.querySelector('video');
+      if (ssPaused) {
+        clearTimeout(ssTimer);
+        if (vid) vid.pause();
+        slideshowStatus.textContent = `${ssIdx} / ${ssQueue.length} • пауза (тап)`;
+      } else {
+        if (vid) vid.play().catch(() => {});
+        playNextSlide7();
+      }
+    });
+
+    document.getElementById('s7-next-btn').addEventListener('click', () => goToSlide(8));
+    document.getElementById('s8-next-btn').addEventListener('click', () => goToSlide(9));
+
+    // =====================================================
+    // СЛАЙД 9: ОТКРЫТКА + ЛИСТОК В ЛИНЕЙКУ + КАРАНДАШ
+    // =====================================================
+    const postcardStage = document.getElementById('postcard-stage');
+    const postcard = document.getElementById('postcard');
+    const paperStage = document.getElementById('paper-stage');
+    const linedPaper = document.getElementById('lined-paper');
+    const letterTyped = document.getElementById('letter-typed');
+    const pencilCursor = document.getElementById('pencil-cursor');
+    const s9NextBtn = document.getElementById('s9-next-btn');
+    let letterTimer = null;
+
+    function initSlide9() {
+      stopLetterWriting();
+      postcardStage.style.display = 'flex';
+      paperStage.classList.remove('open');
+      s9NextBtn.style.opacity = '0';
+      s9NextBtn.style.pointerEvents = 'none';
+      postcard.classList.remove('fly-in');
+      void postcard.offsetWidth;
+      postcard.classList.add('fly-in');
+    }
+
+    function stopLetterWriting() {
+      if (letterTimer) { clearTimeout(letterTimer); letterTimer = null; }
+    }
+
+    document.getElementById('open-postcard-btn').addEventListener('click', () => {
+      postcardStage.style.display = 'none';
+      paperStage.classList.add('open');
+      letterTyped.textContent = '';
+      pencilCursor.style.display = 'inline-block';
+
+      const text = CONFIG.letterText;
+      let idx = 0;
+
+      function writeChar() {
+        if (idx < text.length) {
+          letterTyped.textContent += text[idx];
+          idx++;
+          linedPaper.scrollTop = linedPaper.scrollHeight;
+          const ch = text[idx - 1];
+          const delay = (ch === '\n') ? 260 : (ch === '.' || ch === '!' || ch === '?') ? 160 : 38;
+          letterTimer = setTimeout(writeChar, delay);
+        } else {
+          pencilCursor.style.display = 'none';
+          s9NextBtn.style.opacity = '1';
+          s9NextBtn.style.pointerEvents = 'auto';
+        }
+      }
+      letterTimer = setTimeout(writeChar, 450);
+    });
+
+    s9NextBtn.addEventListener('click', () => goToSlide(10));
+
+    // =====================================================
+    // СЛАЙД 10: ЧЁРНЫЙ ЭКРАН -> ИСКРА -> ВЫЛЕТ ФОТО -> СЕРДЦЕ
+    // =====================================================
+    const s10Stage = document.getElementById('s10-stage');
+    const s10Spark = document.getElementById('s10-spark');
+    const s10FinalText = document.getElementById('s10-final-text');
+    const s10ReplayBtn = document.getElementById('s10-replay-btn');
+    let s10Timers = [];
+
+    function resetSlide10() {
+      s10Timers.forEach(t => clearTimeout(t));
+      s10Timers = [];
+      s10Spark.className = 's10-spark';
+      s10FinalText.classList.remove('visible');
+      s10ReplayBtn.classList.remove('visible');
+      s10Stage.querySelectorAll('.burst-photo, .heart-photo').forEach(el => el.remove());
+    }
+
+    function startSlide10() {
+      resetSlide10();
+      const photosPool = shuffle(buildPhotosOnly());
+
+      // 2.0с: 1-я искра (маленькая)
+      s10Timers.push(setTimeout(() => { s10Spark.className = 's10-spark pulse-1'; }, 2000));
+      // 3.1с: 2-я искра (больше)
+      s10Timers.push(setTimeout(() => { s10Spark.className = 's10-spark pulse-2'; }, 3100));
+      // 4.2с: 3-я искра (самая яркая)
+      s10Timers.push(setTimeout(() => { s10Spark.className = 's10-spark pulse-3'; }, 4200));
+
+      // 5.0с: Вылет фотографий прямо в экран
+      s10Timers.push(setTimeout(() => {
+        const burstCount = Math.min(42, photosPool.length);
+        for (let i = 0; i < burstCount; i++) {
+          const t = setTimeout(() => {
+            const img = document.createElement('img');
+            img.className = 'burst-photo';
+            img.src = photosPool[i];
+            const angle = Math.random() * Math.PI * 2;
+            const dist = 160 + Math.random() * 240;
+            img.style.setProperty('--tx', `${Math.cos(angle) * dist}px`);
+            img.style.setProperty('--ty', `${Math.sin(angle) * dist}px`);
+            img.style.setProperty('--rot', `${(Math.random() - 0.5) * 35}deg`);
+            img.style.setProperty('--rot2', `${(Math.random() - 0.5) * 60}deg`);
+            s10Stage.appendChild(img);
+            setTimeout(() => img.remove(), 1550);
+          }, i * 55);
+          s10Timers.push(t);
+        }
+      }, 5000));
+
+      // 7.9с: Фото вылетают слева и собираются в сердце
+      s10Timers.push(setTimeout(() => {
+        const rect = s10Stage.getBoundingClientRect();
+        const cx = rect.width / 2;
+        const cy = rect.height / 2 - 10;
+        const scale = Math.min(rect.width, rect.height) / 39;
+
+        const heartCount = 36;
+        const heartPhotos = shuffle(buildPhotosOnly()).slice(0, heartCount);
+
+        for (let i = 0; i < heartCount; i++) {
+          const theta = (i / heartCount) * Math.PI * 2;
+          const x = 16 * Math.pow(Math.sin(theta), 3);
+          const y = -(13 * Math.cos(theta) - 5 * Math.cos(2 * theta) - 2 * Math.cos(3 * theta) - Math.cos(4 * theta));
+
+          const img = document.createElement('img');
+          img.className = 'heart-photo';
+          img.src = heartPhotos[i % heartPhotos.length];
+          img.style.setProperty('--hx', `${cx + x * scale}px`);
+          img.style.setProperty('--hy', `${cy + y * scale}px`);
+          img.style.setProperty('--hrot', `${(Math.random() - 0.5) * 18}deg`);
+          s10Stage.appendChild(img);
+
+          const landTimer = setTimeout(() => {
+            img.classList.add('landed');
+          }, 80 + i * 55);
+          s10Timers.push(landTimer);
+        }
+
+        // 10.2с: Появление финального поздравления по центру сердца
+        s10Timers.push(setTimeout(() => {
+          s10FinalText.classList.add('visible');
+        }, 2100));
+
+        // Через ещё пару секунд — аккуратная кнопка повтора
+        s10Timers.push(setTimeout(() => {
+          s10ReplayBtn.classList.add('visible');
+        }, 4200));
+      }, 7900));
+    }
+
+    s10ReplayBtn.addEventListener('click', () => goToSlide(1));
+  </script>
+</body>
+</html>
